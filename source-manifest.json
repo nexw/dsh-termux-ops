@@ -59,6 +59,7 @@
     "scripts/check_publication.py",
     "scripts/package_release.py",
     "scripts/smoke_first_install.py",
+    "scripts/smoke_release.py",
     "shims/attachment-android-durability.mjs",
     "shims/flock-android-shim.mjs",
     "shims/fs-link-shim.cjs",

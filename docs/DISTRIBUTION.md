@@ -41,7 +41,7 @@ SHA256SUMS 校验的是资产一致性；清单和文件来自同一个 GitHub R
 1. 修改后运行 python scripts/check.py；Termux 上额外运行 python scripts/check.py --fence。
 2. 提交并推送。CI 对 main 和 PR 做检查、交叉编译、上传 artifact，不发布。
 3. 创建并推送 v* 标签。CI 打包源码与元数据并创建 prerelease 草稿，不自动公开下载入口。
-4. 在 Termux 下载草稿的所有资产到一个新目录，核对 SHA256SUMS，用 DSH_INSTALL_ASSET_DIR 指定该目录进行临时隔离安装。验证 fence 和命令入口；不得让验收覆盖已有工具或业务数据。
+4. 在 Termux 下载草稿的所有资产到一个新目录，然后运行 python scripts/smoke_release.py --assets <资产目录> --source-repo <DSH checkout>。脚本核对 SHA256SUMS，并进行临时隔离安装、fence 测试和命令验证；可用 --observe-service dsh-web 只读核对原服务 PID。验收不得覆盖已有工具或业务数据。
 5. 验收通过后公开草稿。不要替换已发布版本资产；修复发新标签。未来版本需同步引导默认版本、README 示例和工作流中 main 构建使用的版本。
 
 工作流权限默认只读，只有标签发布 job 有 contents:write；第三方 Actions 固定到提交。CI 无需设备、用户凭证、profile 或私有 runner。
