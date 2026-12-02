@@ -17,7 +17,8 @@ def build(output):
     with tempfile.TemporaryDirectory(prefix="fence-build-",dir=output.parent) as temp:
         artifact=Path(temp)/"dsh-fence.so"
         command=shlex.split(os.environ.get("CC","clang"))
-        command += ["-shared","-fPIC","-O2","-Wall","-Wextra","-Wl,-z,relro,-z,now",
+        command += ["-shared","-fPIC","-O2","-Wall","-Wextra","-Wl,-z,relro,-z,now", "-Wl,-z,max-page-size=16384",
+                    "-ffile-prefix-map="+str(ROOT)+"=.",
                     str(ROOT/"native/fence/dsh-fence.c"),"-o",str(artifact),"-ldl"]
         subprocess.run(command,check=True)
         os.replace(artifact,output)

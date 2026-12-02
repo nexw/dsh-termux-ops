@@ -13,3 +13,10 @@
 - NODE_OPTIONS 和原生探针支持空格/引号/中文路径；安装后优先使用 workspace 精确 pnpm，减少旧全局管理器重复切换。
 
 - 匿名导出的提交身份约束改为显式 strict 模式，常规社区贡献不被要求改写其署名历史。
+
+## v0.1.0 distribution
+
+- Add fixed-NDK Android arm64 / API 28 CI builds with 16 KiB ELF alignment.
+- Package scripts, shims and wrappers separately from private runtime data.
+- Add pinned one-line installation with SHA-256, target/source verification and actual-library smoke before installation.
+- Keep source/none modes explicit; CI creates a draft prerelease for target-device validation.

@@ -41,6 +41,7 @@ def main():
     run(["node",ROOT/"test-fs.cjs"],env)
     run([sys.executable,ROOT/"test_project.py"],env)
     run([sys.executable,ROOT/"test_readiness.py"],env)
+    run([sys.executable,ROOT/"test_distribution.py"],env)
     if args.fence:
         with tempfile.TemporaryDirectory(prefix="dsh-fence-source-check-") as temp:
             binary=Path(temp)/"dsh-fence.so"

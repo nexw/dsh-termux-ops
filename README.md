@@ -4,9 +4,17 @@
 
 面向 Android arm64 / Termux 的 DeepSeek Harness 运维工具，覆盖独立版本准备、原生兼容、诊断、升级和数据恢复。项目采用 [Apache-2.0](LICENSE)，来源及上游通知见 [NOTICE](NOTICE.md)。
 
-**当前为实验性分享候选，尚未对外发布。** 完整历史实机验收组合只有 DSH 0.2.2-rc.5 / Node 26.3.1 / pnpm 11.28.5；其他上游版本不自动视为兼容。fence 是用户态近似拦截，不能当作安全沙箱。
+**当前为实验性版本。** 完整历史实机验收组合只有 DSH 0.2.2-rc.5 / Node 26.3.1 / pnpm 11.28.5；其他上游版本不自动视为兼容。fence 是用户态近似拦截，不能当作安全沙箱。
 
 ## 第一次使用
+
+已有 DSH checkout 时，可以一行安装运维工具与 CI 构建的 Android arm64 fence：
+
+~~~sh
+curl -fsSL https://raw.githubusercontent.com/nexw/dsh-termux-ops/v0.1.0/install.sh | bash -s -- --source-repo "$HOME/code/deepseek-harness" --apply --disable-hooks
+~~~
+
+需 Termux、Android API 28+、bash、curl、Python 3.12+。安装前校验 SHA-256，并在临时目录测试实际的 fence。--disable-hooks 是显式禁用 Git hooks；其他选择及仅预览、本机编译、离线安装见 [CI 与分发](docs/DISTRIBUTION.md)。不会启动服务或导入业务配置。把输出的命令目录加入 PATH 后继续准备 DSH。
 
 从零安装请按 [快速开始](docs/QUICKSTART.md) 走完整路径，DSH checkout 可以尚未构建：
 
@@ -34,7 +42,7 @@
 - [兼容范围](docs/COMPATIBILITY.md) · [排障](docs/TROUBLESHOOTING.md)
 - [结构与环境变量](docs/ARCHITECTURE.md) · [经验复盘](docs/EXPERIENCE.md)
 - [Fence 使用](docs/FENCE.md) · [安全限制](SECURITY.md) · [脱敏](docs/PRIVACY.md) · [公开前复核](docs/OPEN_SOURCE_REVIEW.md)
-- [贡献](CONTRIBUTING.md) · [变更记录](CHANGELOG.md) · [验证范围](docs/VALIDATION.md)
+- [CI 与分发](docs/DISTRIBUTION.md) · [贡献](CONTRIBUTING.md) · [变更记录](CHANGELOG.md) · [验证范围](docs/VALIDATION.md)
 
 ## 开发检查
 

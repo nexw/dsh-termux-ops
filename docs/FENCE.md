@@ -2,6 +2,10 @@
 
 这是 libc 用户态近似写拦截，不能作为不受信任代码的沙箱。请先读 [SECURITY.md](../SECURITY.md)。它不会真正实现 bwrap 的挂载、网络、PID 隔离，也不防止直接 syscall、静态程序、未覆盖接口或可操纵环境等绕过。
 
+## CI 预构建包
+
+[一行安装](DISTRIBUTION.md) 默认使用 CI 交叉编译的 Android arm64 / bionic 库，最低 API 28，16 KiB ELF 对齐。预构建库安装在 ops-home/build/dsh-fence.so，runner 默认使用它。安装器先验证 SHA-256、源码对应关系和目标平台，再运行实际库的基本写入测试；出错停止，不会静默跳过 fence。
+
 ## 构建并验证实际要用的库
 
 选择没有空白或冒号的绝对输出路径。LD_PRELOAD 本身把这些字符作为分隔符；给 shell 变量加引号不能改变动态加载器的解析。
