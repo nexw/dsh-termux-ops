@@ -3,6 +3,7 @@
 import argparse
 import ast
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -25,12 +26,21 @@ def main():
             ast.parse(path.read_text(),filename=name)
         if path.suffix in (".mjs",".cjs"):
             run(["node","--check",path],env)
+    for name in manifest:
+        if name.endswith(".md"):
+            for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)",(ROOT/name).read_text()):
+                if "://" in target or target.startswith(("#","mailto:")):
+                    continue
+                destination=(ROOT/name).parent/target.split("#",1)[0]
+                if not destination.exists():
+                    raise RuntimeError("Broken local documentation link: "+name+" -> "+target)
     shells=[ROOT/name for name in manifest if (ROOT/name).read_text().startswith(("#!/usr/bin/env bash","#!/usr/bin/env sh"))]
     run(["shellcheck","-f","gcc",*shells],env)
     run([sys.executable,ROOT/"scripts/check_publication.py"],env)
     run([sys.executable,ROOT/"test_ops.py"],env)
     run(["node",ROOT/"test-fs.cjs"],env)
     run([sys.executable,ROOT/"test_project.py"],env)
+    run([sys.executable,ROOT/"test_readiness.py"],env)
     if args.fence:
         with tempfile.TemporaryDirectory(prefix="dsh-fence-source-check-") as temp:
             binary=Path(temp)/"dsh-fence.so"

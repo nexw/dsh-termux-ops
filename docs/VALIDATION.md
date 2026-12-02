@@ -1,31 +1,26 @@
-# 候选仓库验收记录
+# 验证记录
 
-日期：2026-12-02。此记录只保存脱敏结果，不保存真实命令输出、临时路径、进程号、访问入口或部署状态 JSON。
+## 当前分享完善阶段（2026-12-02 至 2026-12-03）
 
-## 本仓库实际执行
+- 46 项隔离 Python 回归：原运维 14 项、安装/脱敏/社区身份 17 项、预检/首次准备 15 项。
+- Python/JS 语法、ShellCheck、文档本地链接、文件系统故障模拟及源码扫描通过。
+- fence 从收录的 C 源码临时编译并做基础行为测试；新增库路径拒绝测试另行覆盖动态加载器分隔符问题。
+- 从本机 DSH checkout 只读建立独立共享 clone，不复用其 node_modules；在空格和中文安装路径中实际安装、预检、冻结依赖、Android 原生修复、host/client/Vite 构建、官方记录验证和真实兼容探针均通过。
+- 首次 prepare --select 后只设置临时 current；未创建业务数据或 last-good，观察的原服务 PID 与原源码 worktree 注册均未变化。
+- NODE_OPTIONS 的 JSON 引号、原生探针 argv、wrapper 的 PREFIX/PATH 和直接调用的安装配置均有回归。
+- 该完整演练运行的是启动时的源码快照；演练期间新增的 workspace 精确 pnpm 选择优化随后由定向回归覆盖，未为此重复完整构建。
+- 所有测试只保留此脱敏摘要，不提交原始输出、临时路径、进程号、访问入口或状态 JSON。
 
-- Python / JavaScript 语法检查与 ShellCheck：通过。
-- 原运维逻辑 14 项 Python 隔离回归：通过。
-- 新安装器与脱敏扫描 9 项 Python 隔离回归：通过。
-- 文件系统 mock 故障、async/sync/callback、无覆盖和清理检查：通过。
-- 从收录的 fence C 源码编译临时 .so，并验证参数拒绝、显式工作区、继承环境修正和基本区内/区外写行为：通过。
-- 在含空格的临时目录实际安装源码副本和 wrapper，再 bootstrap 一个已有构建的 DSH checkout：通过。
-- bootstrap 编译自己的 flock / fs-publish 绑定，完成真实锁竞争、PTY、附件发布和去重探针：通过。
-- bootstrap 未创建业务数据目录、未写 last-good，线上服务进程保持不变。
-- 白名单文本源码和新 Git 历史的配置规则扫描：最终交付前执行，结果见提交与本地归档的检查输出。
+实际执行入口包括 python scripts/check.py、python scripts/check.py --fence，以及 scripts/smoke_first_install.py 的显式 --run。后者可能写依赖缓存，但不启停服务或写业务数据；默认仅展示计划。
 
-## 未扩大解释的部分
+## 历史证据
 
-本轮没有用整理后的安装器接管服务、做新的全量 DSH 安装、执行跨版本数据迁移或真实跨版本回滚。此前完整 worktree 构建和切换的历史证据见 EXPERIENCE.md，不等同于候选代码在新机器上的生产验收。
+早期部署在 DSH 0.2.2-rc.5 / Node 26.3.1 / pnpm 11.28.5 / Android arm64 上做过完整实际服务切换和鉴权检查。首次脱敏候选还通过 23 项回归及临时安装/bootstrap。详细经过见 [EXPERIENCE.md](EXPERIENCE.md)。
 
-fence 基础测试不证明安全性，也未证明旧部署二进制与本源码对应。没有导出任何 .so/.node、运行态、凭证、日志、快照或旧 Git 历史；尚未选择许可证、配置远端或对外发布。
+## 不扩大解释的部分
 
-## 重复检查
+分享完善阶段没有接管线上服务，没有做跨版本数据迁移或真实跨版本回滚。core HTTP 健康不代表全部可选插件可用。其他 DSH/Node/CPU/宿主组合仍需适配验收。
 
-```sh
-python scripts/check.py
-python scripts/check.py --fence
-python scripts/check_publication.py --history
-```
+fence 的基本测试不是安全证明，也未证实早期部署二进制与本源码的对应关系。项目采用 Apache-2.0；来源与第三方通知仍按 NOTICE.md 和公开前清单核对。
 
-安装默认只预览；真实服务接入与业务数据操作需要操作者单独按 OPERATIONS.md 评估执行。
+源码、新 Git 历史与源码归档在交付前扫描；它们不包含编译产物、凭证、运行态、业务数据、日志、快照或环境文件。自动规则仍需人工复核。

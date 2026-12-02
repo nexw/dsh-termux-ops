@@ -20,15 +20,17 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from preflight import inspect_environment, pnpm_version, node_preload_option, installed_pnpm_entry
 
 HOME = Path.home()
 ROOT = Path(__file__).resolve().parent
+INSTALLATION = json.loads((ROOT / "installation.json").read_text()) if (ROOT / "installation.json").is_file() else {}
 OPS = Path(os.environ.get("DSH_OPS_HOME", ROOT))
-STATE = Path(os.environ.get("DSH_OPS_STATE", OPS / "state"))
-SOURCE = Path(os.environ.get("DSH_SOURCE_REPO", HOME / "code/deepseek-harness"))
-PREFIX = Path(os.environ.get("PREFIX", "/data/data/com.termux/files/usr"))
-SERVICE = os.environ.get("DSH_WEB_SVC", "dsh-web")
-DATA = Path(os.environ.get("DSH_HOME", HOME / ".dsh"))
+STATE = Path(os.environ.get("DSH_OPS_STATE", INSTALLATION.get("state_home", OPS / "state")))
+SOURCE = Path(os.environ.get("DSH_SOURCE_REPO", INSTALLATION.get("source_repo", HOME / "code/deepseek-harness")))
+PREFIX = Path(os.environ.get("PREFIX", INSTALLATION.get("prefix", "/data/data/com.termux/files/usr")))
+SERVICE = os.environ.get("DSH_WEB_SVC", INSTALLATION.get("service", "dsh-web"))
+DATA = Path(os.environ.get("DSH_HOME", INSTALLATION.get("data_home", HOME / ".dsh")))
 LEGACY = STATE / "legacy-update.json"
 NODE = str(PREFIX / "bin/node")
 STAGE = "init"
@@ -137,7 +139,7 @@ def recent_url():
         with p.open("rb") as stream:
             stream.seek(max(0, p.stat().st_size - 128000))
             text = stream.read().decode(errors="replace")
-        urls = re.findall(r"http://127\.0\.0\.1:\d+/\?token=[A-Za-z0-9_-]+", text)
+        urls = re.findall(r"http://(?:127\.0\.0\.1|localhost|\[::1\]):\d+/\?token=[A-Za-z0-9_-]+", text)
         if urls:
             return urls[-1]
     return None
@@ -309,7 +311,7 @@ def resolve_target(value, offline):
             except subprocess.CalledProcessError:
                 pass
         raise RuntimeError("Target ref does not resolve: " + value)
-    active = runtime_info(current_runtime())["version"]
+    active = runtime_info(current_runtime())["version"] if (OPS / "current").exists() else "0.0.0"
     allow_alpha = "alpha" in active
     tags = capture(["git", "tag", "-l", "dsh-v*"], SOURCE).splitlines()
     def key(tag):
@@ -374,14 +376,19 @@ def dependency_build_policy(repo):
 
 def install_and_build(runtime):
     repo = repo_of(runtime)
-    pin = read_json(repo / "package.json")["packageManager"]
+    stage("host preflight")
+    report = inspect_environment(repo, PREFIX)
+    if not report["ready"]:
+        raise RuntimeError("Host prerequisites failed: " + ", ".join(report["errors"]) + "; run dsh-preflight")
+    pin = pnpm_version(read_json(repo / "package.json"))
     candidates = [SOURCE / "node_modules/pnpm/bin/pnpm.mjs", PREFIX / "lib/node_modules/pnpm/bin/pnpm.mjs"]
-    pnpm = next((p for p in candidates if p.exists() and read_json(p.parent.parent / "package.json").get("version") == pin.removeprefix("pnpm@")), candidates[-1])
+    pnpm = next((p for p in candidates if p.exists() and read_json(p.parent.parent / "package.json").get("version") == pin), candidates[-1])
     env = dict(os.environ, REPO=str(repo), npm_config_android_ndk_path="")
     options = os.environ.get("NODE_OPTIONS", "")
-    env["NODE_OPTIONS"] = "--require=" + str(OPS / "compat/build/lefthook-resolve-shim.cjs") + (" " + options if options else "")
+    env["NODE_OPTIONS"] = node_preload_option(OPS / "compat/build/lefthook-resolve-shim.cjs") + (" " + options if options else "")
     stage("frozen dependency install")
     execute([NODE, pnpm, "install", "--frozen-lockfile", "--ignore-scripts"], repo, env)
+    pnpm = installed_pnpm_entry(repo,pin,pnpm)
     stage("review deferred dependency scripts")
     dependency_build_policy(repo)
     execute([NODE, pnpm, "rebuild", "esbuild", "lefthook"], repo, env)
@@ -420,22 +427,36 @@ def bootstrap(args):
     switch(runtime)
     print("Prepared baseline only; service and last-good state were not changed")
 
+def prepare_candidate(args):
+    stage("resolve target")
+    target = resolve_target(args.ref, args.offline)
+    runtime = OPS / "runtimes" / (target[:12] + "-" + dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
+    runtime.mkdir(parents=True, mode=0o700)
+    stage("create isolated worktree")
+    execute(["git", "worktree", "add", "--detach", runtime / "repo", target], SOURCE)
+    install_and_build(runtime)
+    stage("prepare compatibility and behavior probes")
+    prepare_compat(runtime)
+    deep_probe(runtime)
+    return runtime
+
+def prepare(args):
+    if args.select and ((OPS / "current").exists() or (OPS / "current").is_symlink()):
+        raise RuntimeError("--select is for first preparation only; current already exists")
+    runtime = prepare_candidate(args)
+    if args.select:
+        switch(runtime)
+    print("Prepared runtime: " + str(runtime))
+    print("Service, business data and last-good state were not changed")
+
 def update(args):
+    current_runtime()
     if args.adopt_current:
         stage("validate existing runtime")
         runtime = current_runtime()
         deep_probe(runtime)
     else:
-        stage("resolve target")
-        target = resolve_target(args.ref, args.offline)
-        runtime = OPS / "runtimes" / (target[:12] + "-" + dt.datetime.now().strftime("%Y%m%d-%H%M%S"))
-        runtime.mkdir(parents=True, mode=0o700)
-        stage("create isolated worktree")
-        execute(["git", "worktree", "add", "--detach", runtime / "repo", target], SOURCE)
-        install_and_build(runtime)
-        stage("prepare compatibility and behavior probes")
-        prepare_compat(runtime)
-        deep_probe(runtime)
+        runtime = prepare_candidate(args)
     activate(runtime)
     print("Healthy runtime: " + str(runtime), flush=True)
 
@@ -570,8 +591,26 @@ def main():
     r=sub.add_parser("rollback"); r.add_argument("ref",nargs="?"); r.add_argument("--offline",action="store_true")
     d=sub.add_parser("doctor"); d.add_argument("--deep",action="store_true")
     sub.add_parser("url")
+    p=sub.add_parser("prepare"); p.add_argument("ref",nargs="?"); p.add_argument("--offline",action="store_true"); p.add_argument("--select",action="store_true")
+    f=sub.add_parser("preflight"); f.add_argument("--json",action="store_true")
+
     b=sub.add_parser("bootstrap"); b.add_argument("--source-repo",required=True)
     args=parser.parse_args()
+    for key,value in {"PREFIX":PREFIX,"DSH_OPS_HOME":OPS,"DSH_OPS_STATE":STATE,"DSH_SOURCE_REPO":SOURCE,"DSH_HOME":DATA,"DSH_WEB_SVC":SERVICE}.items():
+        os.environ[key] = str(value)
+    os.environ["PATH"] = str(PREFIX / "bin") + os.pathsep + os.environ.get("PATH","")
+    if INSTALLATION.get("disable_hooks"):
+        os.environ.setdefault("DSH_LEFTHOOK_TERMUX_BIN",str(OPS / "compat/build/lefthook-disabled.sh"))
+    if args.command == "preflight":
+        report=inspect_environment(SOURCE,PREFIX)
+        if args.json:
+            print(json.dumps(report,indent=2))
+        else:
+            for item in report["checks"]:
+                label="OK" if item["ok"] else "ERROR" if item["required"] else "WARN"
+                print(label + " " + item["name"] + ": " + item["detail"])
+        return 0 if report["ready"] else 1
+
     if args.command == "url":
         healthy(current_runtime())
         print(recent_url())
@@ -584,7 +623,7 @@ def main():
         return doctor(args)
     if "dsh-fence" in os.environ.get("LD_PRELOAD",""):
         raise RuntimeError("Run host maintenance outside the DSH tool fence")
-    logged(lambda: bootstrap(args) if args.command=="bootstrap" else update(args) if args.command=="update" else rollback(args))
+    logged(lambda: bootstrap(args) if args.command=="bootstrap" else prepare(args) if args.command=="prepare" else update(args) if args.command=="update" else rollback(args))
     return 0
 
 if __name__ == "__main__":

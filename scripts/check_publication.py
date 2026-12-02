@@ -47,7 +47,7 @@ def candidates(root=ROOT):
         return sorted(set(x.decode() for x in result.stdout.split(b"\0") if x))
     return sorted(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and p.relative_to(root).parts[0] not in (".git","build","dist",".review") and "__pycache__" not in p.relative_to(root).parts)
 
-def scan(root=ROOT,history=False):
+def scan(root=ROOT,history=False,strict_identity=False):
     issues=[];count=0
     for name in candidates(root):
         issues.extend(inspect_path(name))
@@ -66,7 +66,7 @@ def scan(root=ROOT,history=False):
             metadata=subprocess.check_output(["git","-C",str(root),"show","-s","--format=%an%n%ae%n%cn%n%ce%n%B",commit],text=True)
             issues.extend(inspect_text("commit-metadata",metadata))
             mails=subprocess.check_output(["git","-C",str(root),"show","-s","--format=%ae%n%ce",commit],text=True).splitlines()
-            if any(mail != "review@localhost" for mail in mails):
+            if strict_identity and any(mail != "review@localhost" for mail in mails):
                 issues.append("commit-metadata: non-review-identity")
             entries=subprocess.check_output(["git","-C",str(root),"ls-tree","-r","--name-only","-z",commit]).split(b"\0")
             for entry in entries:
@@ -83,7 +83,9 @@ def scan(root=ROOT,history=False):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--history",action="store_true")
-    count,issues=scan(history=p.parse_args().history)
+    p.add_argument("--strict-review-identity",action="store_true",help="Anonymous export policy only; normal public contributors may retain their identity")
+    args=p.parse_args()
+    count,issues=scan(history=args.history,strict_identity=args.strict_review_identity)
     if issues:
         print("\n".join(issues),file=sys.stderr);sys.exit(1)
     print(f"PASS publication scan: {count} text source files; no configured rule matched")

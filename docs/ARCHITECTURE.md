@@ -2,6 +2,7 @@
 
 | 路径 | 作用 |
 |---|---|
+| preflight.py | 只读宿主检查与精确 pnpm pin 解析 |
 | ops.py | 升级、健康检查、状态、快照和恢复编排 |
 | launch.sh / bin/dsh-run | 单一 Node 启动参数定义 |
 | build.sh / native-repair.sh | 官方构建与受限的 Android 原生修复 |

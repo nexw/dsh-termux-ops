@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a reproducible, sanitized operations issue
+body:
+  - type: markdown
+    attributes:
+      value: Do not include access URLs, tokens, environment files, profiles, backups or raw private logs.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and versions
+      description: Tool commit, Android/Termux, CPU, Node, Python, DSH and pnpm. Replace personal paths with placeholders.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction and failed stage
+      description: State whether this is a fresh installation, the minimal command, expected result and sanitized error.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Checks already performed
+      description: Summarize preflight, source checks and relevant probes. Do not upload business data.

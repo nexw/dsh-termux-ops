@@ -20,7 +20,7 @@ fi
 cd "$REPO"
 PNPM="$REPO/node_modules/pnpm/bin/pnpm.mjs"
 [ -r "$PNPM" ] || PNPM="${PREFIX:-/data/data/com.termux/files/usr}/lib/node_modules/pnpm/bin/pnpm.mjs"
-expected=$(node -p 'require("./package.json").packageManager?.replace(/^pnpm@/,"") || ""')
+expected=$(node -p 'require("./package.json").packageManager?.replace(/^pnpm@/,"").split("+")[0] || ""')
 actual=$(node "$PNPM" --version)
 [ "$actual" = "$expected" ] || { echo "pnpm mismatch: installed $actual, required $expected; install dependencies first" >&2; exit 1; }
 if [ -n "${DSH_BUILD_HEAP_MB:-}" ]; then

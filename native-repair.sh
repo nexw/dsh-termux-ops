@@ -2,10 +2,11 @@
 set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 OPS="${DSH_OPS_HOME:-$SCRIPT_DIR}"
+PLATFORM_NODE_OPTIONS=$(node -e 'process.stdout.write("--require="+JSON.stringify(process.argv[1]))' "$OPS/compat/build/platform-shim.cjs")
 : "${REPO:?REPO required}"
 cd "$REPO"
 SHARP=$(find node_modules/.pnpm -maxdepth 4 -type d -name sharp -path '*sharp@*' 2>/dev/null | head -1 || true)
-if [ -n "$SHARP" ] && node -e "require('$PWD/$SHARP').versions.vips" >/dev/null 2>&1; then
+if [ -n "$SHARP" ] && node -e 'require(process.argv[1]).versions.vips' "$PWD/$SHARP" >/dev/null 2>&1; then
   echo "   sharp        OK"
 else
   if [ -n "$SHARP" ]; then
@@ -26,7 +27,7 @@ else
     # vips-cpp). sharp >= 0.35 requires libvips >= its minimumLibvipsVersion
     # (8.18.7), which termux-main carries; install it instead of reporting a
     # repair failure the environment made impossible.
-    VIPS_MIN=$(node -p "require('$REPO/$SHARP/dist/libvips.cjs').minimumLibvipsVersion" 2>/dev/null || echo 8.18.7)
+    VIPS_MIN=$(node -p 'require(process.argv[1]).minimumLibvipsVersion' "$REPO/$SHARP/dist/libvips.cjs" 2>/dev/null || echo 8.18.7)
     if ! pkg-config --exists vips-cpp 2>/dev/null; then
       echo "   sharp: libvips missing (needs >= $VIPS_MIN) — pkg install -y libvips"
       echo "Install libvips using host pkg before updating" >&2; exit 1
@@ -34,7 +35,7 @@ else
     if pkg-config --exists vips-cpp 2>/dev/null; then
       NODE_PATH="${NODE_GYP_HOME}${ADDON_API_HOME:+:$ADDON_API_HOME}" \
       SHARP_FORCE_GLOBAL_LIBVIPS=true \
-      NODE_OPTIONS="--require=$OPS/compat/build/platform-shim.cjs" \
+      NODE_OPTIONS="$PLATFORM_NODE_OPTIONS${NODE_OPTIONS:+ $NODE_OPTIONS}" \
         node install/build.js 2>&1
       # Skip an existing sharp-android-* copy: it sorts first and would shadow the
       # binding this run just built.
@@ -43,14 +44,14 @@ else
       # (linuxnull-arm64 under platform-shim) but loads it at runtime as
       # sharp-<platform>-<arch> with platform 'android'.
       if [ -n "$SRC_NODE" ]; then
-        SHARP_VER=$(node -p "require('$REPO/$SHARP/package.json').version" 2>/dev/null || echo unknown)
+        SHARP_VER=$(node -p 'require(process.argv[1]).version' "$REPO/$SHARP/package.json" 2>/dev/null || echo unknown)
         cp "$SRC_NODE" "src/build/Release/sharp-android-$(node -p process.arch)-$SHARP_VER.node"
       fi
     else
       echo "   !! sharp: still no libvips — cannot build the Android binding"
     fi
     cd "$REPO"
-    if node -e "require('$PWD/$SHARP').versions.vips" >/dev/null 2>&1; then
+    if node -e 'require(process.argv[1]).versions.vips' "$PWD/$SHARP" >/dev/null 2>&1; then
       echo "   sharp REPAIRED"
     else
       echo "   !! sharp REPAIR FAILED"
@@ -58,15 +59,15 @@ else
   fi
 fi
 NPTY=$(find node_modules/.pnpm -maxdepth 4 -type d -path '*node-pty@*' 2>/dev/null | head -1 || true)
-if [ -n "$NPTY" ] && node -e "require('$PWD/$NPTY/node_modules/node-pty/lib').native" >/dev/null 2>&1; then
+if [ -n "$NPTY" ] && node -e 'require(process.argv[1]).native' "$PWD/$NPTY/node_modules/node-pty/lib" >/dev/null 2>&1; then
   echo "   node-pty     OK"
 else
   if [ -n "$NPTY" ]; then
     echo "   node-pty BROKEN — auto-repairing..."
     cd "$NPTY/node_modules/node-pty"
-    NODE_OPTIONS="--require=$OPS/compat/build/platform-shim.cjs" node-gyp rebuild 2>&1
+    NODE_OPTIONS="$PLATFORM_NODE_OPTIONS${NODE_OPTIONS:+ $NODE_OPTIONS}" node-gyp rebuild 2>&1
     cd "$REPO"
-    if node -e "require('$PWD/$NPTY/node_modules/node-pty/lib').native" >/dev/null 2>&1; then
+    if node -e 'require(process.argv[1]).native' "$PWD/$NPTY/node_modules/node-pty/lib" >/dev/null 2>&1; then
       echo "   node-pty REPAIRED"
     else
       echo "   !! node-pty REPAIR FAILED"
@@ -74,7 +75,7 @@ else
   fi
 fi
 KOFFI=$(find node_modules/.pnpm -maxdepth 4 -type d -name koffi -path '*koffi@*' 2>/dev/null | head -1 || true)
-if [ -n "$KOFFI" ] && node -e "require('$PWD/$KOFFI/index.cjs').version" >/dev/null 2>&1; then
+if [ -n "$KOFFI" ] && node -e 'require(process.argv[1]).version' "$PWD/$KOFFI/index.cjs" >/dev/null 2>&1; then
   echo "   koffi        OK"
 else
   if [ -n "$KOFFI" ]; then
@@ -98,11 +99,11 @@ else
         done=1
       } { print }' lib/native/base/base.cc > lib/native/base/base.cc.new && mv lib/native/base/base.cc.new lib/native/base/base.cc
     fi
-    NODE_OPTIONS="--require=$OPS/compat/build/platform-shim.cjs" node ./cnoke.cjs -P . -D src/koffi --prebuild --release 2>&1
+    NODE_OPTIONS="$PLATFORM_NODE_OPTIONS${NODE_OPTIONS:+ $NODE_OPTIONS}" node ./cnoke.cjs -P . -D src/koffi --prebuild --release 2>&1
     mkdir -p build/koffi/android_arm64
     cp build/koffi/linux_arm64/*/Release/Output/koffi.node build/koffi/android_arm64/ 2>/dev/null || true
     cd "$REPO"
-    if node -e "require('$PWD/$KOFFI/index.cjs').version" >/dev/null 2>&1; then
+    if node -e 'require(process.argv[1]).version' "$PWD/$KOFFI/index.cjs" >/dev/null 2>&1; then
       echo "   koffi REPAIRED"
     else
       echo "   !! koffi REPAIR FAILED"

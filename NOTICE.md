@@ -1,9 +1,12 @@
-# 来源与授权待核对事项
+# NOTICE
 
-本候选整理自本地编写的 DSH Termux 运维脚本、兼容层及本地 fence C 原型；仅复制源码白名单，不导入原 Git 历史。现有注释和第三方名称保留其技术含义，不代表项目得到相关上游背书。
+DSH Termux Ops
+Copyright 2026 DSH Termux Ops contributors.
 
-fence C 本地来源文件没有独立授权头；在公开前应由所有者核对来源及授权。尚未选择本项目许可证，本文件不授予新的项目许可。
+项目按用户选择采用 Apache License, Version 2.0，完整文本见 LICENSE。本文提供来源说明，不修改许可证条款；任何第三方内容保留其原有许可和权利归属。
 
-DSH 自身源码与依赖没有在本仓库打包。flock 原生模块在准备运行目录时消费用户选定的 DSH checkout；其版权和许可由该 checkout 的通知决定。require-builtin、fs 发布接口与上游行为兼容所需的来源和可复用范围同样应在发布前复核。
+本项目整理自本地编写的运维脚本、兼容层与本地 fence C 原型，未导入部署 Git 历史或二进制。公开前仍需项目所有者复核来源及必要通知，尤其是原本没有独立授权头的 fence C 原型。选择项目许可证不代表已经证明来源或重新许可他人材料。
 
-Node、Termux、pnpm、libvips、Koffi、node-pty、lefthook 等项目名称仅用于说明适配对象。不要将安装产物、外部工具或依赖归档视为本候选的自有源码。
+DSH 源码与依赖没有打包进本仓库。flock C 源码由操作者选定的 DSH checkout 在运行目录准备时消费；其许可及通知由上游 checkout 决定。require-builtin 和接口适配的来源与范围也应保留必要说明。
+
+Node、Termux、pnpm、libvips、Koffi、node-pty、lefthook 与 DeepSeek Harness 名称仅用于说明适配对象，不表示相关项目背书。依赖、安装产物和外部工具不能视为本项目自有源码。

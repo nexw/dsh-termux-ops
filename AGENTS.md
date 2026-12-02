@@ -6,4 +6,4 @@ Run `python scripts/check.py` after code changes. Use `--fence` only for the rea
 
 The installer defaults to a plan and must not silently deploy or restart services. Keep path examples synthetic or environment-derived. Preserve the explicit distinction between historical deployment evidence and tests of this export.
 
-Treat the LD_PRELOAD fence as an approximate userspace restriction. Do not claim kernel isolation or conceal failures behind compatibility shims. A project license and source provenance still need owner review before publication.
+Treat the LD_PRELOAD fence as an approximate userspace restriction. Do not claim kernel isolation or conceal failures behind compatibility shims. The project uses Apache-2.0. Source provenance and third-party notices still need owner review before publication.

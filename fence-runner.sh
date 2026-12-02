@@ -27,6 +27,10 @@ done
 [[ "$ws" = /* ]] && [ -d "$ws" ] || { echo "dsh-fence-runner: workspace must be an existing absolute directory" >&2; exit 125; }
 export DSH_WS
 DSH_WS=$(readlink -f "$ws")
+[[ "$FENCE_SO" = /* ]] || { echo "dsh-fence-runner: fence library must be an absolute path" >&2; exit 125; }
+case "$FENCE_SO" in
+  *[[:space:]:]*) echo "dsh-fence-runner: LD_PRELOAD library path cannot contain whitespace or ':'" >&2; exit 125 ;;
+esac
 [ -f "$FENCE_SO" ] || { echo "dsh-fence-runner: missing fence library" >&2; exit 125; }
 TERMUX_EXEC_SO="${PREFIX:-/data/data/com.termux/files/usr}/lib/libtermux-exec-ld-preload.so"
 [ -f "$TERMUX_EXEC_SO" ] || TERMUX_EXEC_SO="${PREFIX:-/data/data/com.termux/files/usr}/lib/libtermux-exec.so"
