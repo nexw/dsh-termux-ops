@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+set -eu
+: "${PREFIX:?Termux PREFIX required}"
+exec "$PREFIX/share/termux-services/svlogger" "$@"

@@ -1,0 +1,6 @@
+* text=auto eol=lf
+/state export-ignore
+/runtimes export-ignore
+/build export-ignore
+/dist export-ignore
+/.review export-ignore

@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+# Template only. Set this to the reviewed installed bin directory.
+set -eu
+: "${DSH_BIN_DIR:?Set DSH_BIN_DIR to your installed commands directory}"
+exec 2>&1
+exec "$DSH_BIN_DIR/dsh-run" web --no-open

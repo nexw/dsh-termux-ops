@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# pnpm shim — under dsh-fence's LD_PRELOAD, termux-exec's /usr/bin/env rewrite
+# never runs, so pnpm's `#!/usr/bin/env node` shebang fails with "bad
+# interpreter". Exec the JS entry with node directly; the fence stays active.
+PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
+exec "$PREFIX/bin/node" "$PREFIX/bin/pnpm" "$@"
