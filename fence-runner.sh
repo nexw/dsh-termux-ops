@@ -13,7 +13,10 @@ while [ "$#" -gt 0 ]; do
     --) shift; seen_sep=true; cmd=("$@"); break ;;
     --bind)
       need "$@"
-      [ -z "$ws" ] && [ "$2" = "$3" ] || { echo "dsh-fence-runner: exactly one same-path workspace bind is supported" >&2; exit 125; }
+      if [ -n "$ws" ] || [ "$2" != "$3" ]; then
+        echo "dsh-fence-runner: exactly one same-path workspace bind is supported" >&2
+        exit 125
+      fi
       ws="$2"; shift 3 ;;
     --ro-bind) need "$@"; shift 3 ;;
     --dev|--proc|--tmpfs)
@@ -23,8 +26,14 @@ while [ "$#" -gt 0 ]; do
     *) echo "dsh-fence-runner: unsupported argument $1" >&2; exit 125 ;;
   esac
 done
-[ "$seen_sep" = true ] && [ "${#cmd[@]}" -gt 0 ] && [ -n "$ws" ] || { echo "dsh-fence-runner: workspace bind and command are required" >&2; exit 125; }
-[[ "$ws" = /* ]] && [ -d "$ws" ] || { echo "dsh-fence-runner: workspace must be an existing absolute directory" >&2; exit 125; }
+if [ "$seen_sep" != true ] || [ "${#cmd[@]}" -eq 0 ] || [ -z "$ws" ]; then
+  echo "dsh-fence-runner: workspace bind and command are required" >&2
+  exit 125
+fi
+if [[ "$ws" != /* ]] || [ ! -d "$ws" ]; then
+  echo "dsh-fence-runner: workspace must be an existing absolute directory" >&2
+  exit 125
+fi
 export DSH_WS
 DSH_WS=$(readlink -f "$ws")
 [[ "$FENCE_SO" = /* ]] || { echo "dsh-fence-runner: fence library must be an absolute path" >&2; exit 125; }
